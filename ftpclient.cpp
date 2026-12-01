@@ -11,7 +11,8 @@ static const unsigned short DEFAULT_FTP_PORT = 21;
 static string usageOf(const string& name)
 {
     if (name == "OPEN")  return "OPEN hostname [port]";
-    if (name == "LOGIN") return "LOGIN username password";
+    if (name == "USER") return  "USER username";
+    if (name == "PASS") return  "PASS password";
     if (name == "CWD")   return "CWD pathname";
     if (name == "MKD")   return "MKD pathname";
     if (name == "DELE")  return "DELE filename";
@@ -67,7 +68,8 @@ FTPReply FTPClient::executeCommand(const string cmd_argv[], int cmd_argc)
         }
         return openConnection(cmd.args[0], port);
     }
-    if (cmd.name == "LOGIN") return login(cmd.args[0], cmd.args[1]);
+    if (cmd.name == "USER") return sendUser(cmd.args[0]);
+    if (cmd.name == "PASS") return sendPass(cmd.args[0]);
     if (cmd.name == "CWD")   return changeDirectory(cmd.args[0]);
     if (cmd.name == "MKD")   return makeDirectory(cmd.args[0]);
     if (cmd.name == "PASV")  return enterPassiveMode();
@@ -122,16 +124,26 @@ FTPReply FTPClient::openConnection(const string& hostname, unsigned short port)
 }
 
 // UC05 - Dang nhap
-FTPReply FTPClient::login(const string& user, const string& pass)
+FTPReply FTPClient::sendUser(const string& user)
 {
     if (state == DISCONNECTED) return FTPReply(503, "Not connected. Use OPEN first.");
     if (state == LOGGED_IN)    return FTPReply(503, "Already logged in.");
 
     FTPReply reply = transact("USER", user);
-    if (reply.code == 331)                   // can mat khau
+    if (reply.code == 230 && state != DISCONNECTED)
     {
-        reply = transact("PASS", pass);
+        // Một số server cho phép vào thẳng không cần PASS
+        state = LOGGED_IN;
     }
+    return reply;
+}
+
+FTPReply FTPClient::sendPass(const string& pass)
+{
+    if (state == DISCONNECTED) return FTPReply(503, "Not connected. Use OPEN first.");
+    if (state == LOGGED_IN)    return FTPReply(503, "Already logged in.");
+
+    FTPReply reply = transact("PASS", pass);
     if (reply.code == 230 && state != DISCONNECTED)
     {
         state = LOGGED_IN;
