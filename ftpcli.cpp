@@ -25,7 +25,8 @@ void FTPCLI::initCmd()
 {
     // Cac lenh FTP deu duoc chuyen cho FTPClient xu ly
     addCmdBothCases("OPEN",  CLI_CAST(&FTPCLI::doCommand));   // UC09
-    addCmdBothCases("LOGIN", CLI_CAST(&FTPCLI::doCommand));   // UC05
+    addCmdBothCases("USER", CLI_CAST(&FTPCLI::doCommand));    // UC05
+    addCmdBothCases("PASS", CLI_CAST(&FTPCLI::doCommand));    // UC05
     addCmdBothCases("CWD",   CLI_CAST(&FTPCLI::doCommand));   // UC06
     addCmdBothCases("MKD",   CLI_CAST(&FTPCLI::doCommand));   // UC07
     addCmdBothCases("PASV",  CLI_CAST(&FTPCLI::doCommand));   // UC01
@@ -63,7 +64,8 @@ void FTPCLI::doHelp(string cmd_argv[], int cmd_argc)
 {
     cout << "Please use the following commands (upper or lower case):" << endl;
     cout << "- OPEN  hostname [port]       Open connection to FTP server (default port 21)" << endl;
-    cout << "- LOGIN username password     Log in to the server" << endl;
+    cout << "- USER  username              Send username to FTP server" << endl;
+    cout << "- PASS  password              Send password to FTP server" << endl;
     cout << "- CWD   pathname              Change working directory on the server" << endl;
     cout << "- MKD   pathname              Create a new directory on the server" << endl;
     cout << "- PASV                        Enter Passive Mode (open data connection)" << endl;
