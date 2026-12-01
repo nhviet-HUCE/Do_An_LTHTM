@@ -30,7 +30,8 @@ public:
 
     // Cac thao tac theo Usecase
     FTPReply openConnection(const string& hostname, unsigned short port);        // UC09
-    FTPReply login(const string& user, const string& pass);                      // UC05
+    FTPReply sendUser(const string& user);                                       // UC05a - USER
+    FTPReply sendPass(const string& pass);                                       // UC05b - PASS
     FTPReply changeDirectory(const string& pathname);                            // UC06
     FTPReply makeDirectory(const string& pathname);                              // UC07
     FTPReply enterPassiveMode();                                                 // UC01
