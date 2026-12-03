@@ -323,13 +323,6 @@ FTPReply FTPClient::uploadFile(const string& localPath, const string& remoteName
     FTPReply r = ensureDataConnection();
     if (!r.isSuccess()) return r;
 
-    r = transact("TYPE", "I");             
-    if (!r.isSuccess())
-    {
-        closeDataSocket();
-        return r;
-    }
-
     r = transact("STOR", remoteName);
     if (r.code != 125 && r.code != 150)
     {
