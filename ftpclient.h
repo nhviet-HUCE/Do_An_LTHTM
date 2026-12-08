@@ -26,8 +26,8 @@ public:
     FTPReply openConnection(const string& hostname, unsigned short port);        
     FTPReply login(const string& user, const string& pass);                      
     FTPReply changeDirectory(const string& pathname);                            
-    FTPReply makeDirectory(const string& pathname);                             
-    FTPReply enterPassiveMode();                                                 
+    FTPReply makeDirectory(const string& pathname);
+    FTPReply enterPassiveMode();             
     FTPReply listDirectory();                                                    
     FTPReply uploadFile(const string& localPath, const string& remoteName);      
     FTPReply deleteFile(const string& filename);                                 

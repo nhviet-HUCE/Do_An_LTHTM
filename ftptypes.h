@@ -54,9 +54,9 @@ struct FTPCommand
         if (name == "OPEN")  return n == 1 || n == 2;   // OPEN hostname [port]
         if (name == "LOGIN") return n == 2;              // LOGIN user password
         if (name == "CWD")   return n == 1;              // CWD pathname
-        if (name == "MKD")   return n == 1;              // MKD pathname
-        if (name == "DELE")  return n == 1;              // DELE filename
-        if (name == "STOR")  return n == 1 || n == 2;    // STOR localfile [remotename]
+        if (name == "MKD")   return n >= 1;              // MKD pathname...
+        if (name == "DELE")  return n >= 1;              // DELE filename...
+        if (name == "STOR")  return n >= 1;              // STOR localfile...
         if (name == "PASV" || name == "LIST" || name == "QUIT") return n == 0;
         return false;
     }

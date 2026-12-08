@@ -14,15 +14,53 @@ static string usageOf(const string& name)
     if (name == "OPEN")  return "OPEN hostname [port]";
     if (name == "LOGIN") return "LOGIN username password";
     if (name == "CWD")   return "CWD pathname";
-    if (name == "MKD")   return "MKD pathname";
-    if (name == "DELE")  return "DELE filename";
-    if (name == "STOR")  return "STOR localfile [remotename]";
+    if (name == "MKD")   return "MKD pathname [pathname ...]";
+    if (name == "DELE")  return "DELE filename [filename ...]";
+    if (name == "STOR")  return "STOR localfile [localfile ...]";
     return name;
+}
+
+static FTPReply summarizeBatch(const string& operation,
+                              const vector<string>& targets,
+                              const vector<FTPReply>& replies)
+{
+    size_t succeeded = 0;
+    int firstFailureCode = 0;
+    ostringstream details;
+
+    for (size_t i = 0; i < replies.size(); ++i)
+    {
+        const FTPReply& reply = replies[i];
+        if (reply.isSuccess())
+        {
+            ++succeeded;
+        }
+        else if (firstFailureCode == 0)
+        {
+            firstFailureCode = reply.code;
+        }
+
+        details << targets[i] << ": " << reply.code << " " << reply.message;
+        if (!reply.data.empty())
+        {
+            details << "\n" << reply.data;
+        }
+        if (i + 1 < replies.size())
+        {
+            details << "\n";
+        }
+    }
+    ostringstream summary;
+    summary << operation << ": " << succeeded << " of " << replies.size()
+            << " succeeded.";
+    return FTPReply(firstFailureCode == 0 ? 200 : firstFailureCode,
+                    summary.str(), details.str());
 }
 
 FTPClient::FTPClient()
 : state(DISCONNECTED), dataConnected(false), dataPort(0)
 {
+
 }
 
 FTPClient::~FTPClient()
@@ -80,8 +118,9 @@ FTPReply FTPClient::executeCommand(const string cmd_argv[], int cmd_argc)
         unsigned short port = DEFAULT_FTP_PORT;
         if (cmd.args.size() == 2)
         {
-            int p = atoi(cmd.args[1].c_str());
-            if (p <= 0 || p > 65535)
+            char* end = NULL;
+            long p = strtol(cmd.args[1].c_str(), &end, 10);
+            if (end == cmd.args[1].c_str() || *end != '\0' || p <= 0 || p > 65535)
             {
                 return FTPReply(501, "Syntax error. Invalid port: " + cmd.args[1]);
             }
@@ -91,25 +130,35 @@ FTPReply FTPClient::executeCommand(const string cmd_argv[], int cmd_argc)
     }
     if (cmd.name == "LOGIN") return login(cmd.args[0], cmd.args[1]);
     if (cmd.name == "CWD")   return changeDirectory(cmd.args[0]);
-    if (cmd.name == "MKD")   return makeDirectory(cmd.args[0]);
     if (cmd.name == "PASV")  return enterPassiveMode();
     if (cmd.name == "LIST")  return listDirectory();
-    if (cmd.name == "DELE")  return deleteFile(cmd.args[0]);
     if (cmd.name == "QUIT")  return quitSession();
+    if (cmd.name == "MKD" || cmd.name == "DELE")
+    {
+        vector<string> targets;
+        vector<FTPReply> replies;
+        for (size_t i = 0; i < cmd.args.size(); ++i)
+        {
+            targets.push_back(cmd.args[i]);
+            replies.push_back(cmd.name == "MKD"
+                                  ? makeDirectory(cmd.args[i])
+                                  : deleteFile(cmd.args[i]));
+        }
+        return summarizeBatch(cmd.name, targets, replies);
+    }
     if (cmd.name == "STOR")
     {
-        string local  = cmd.args[0];
-        string remote;
-        if (cmd.args.size() == 2)
+        vector<string> targets;
+        vector<FTPReply> replies;
+        for (size_t i = 0; i < cmd.args.size(); ++i)
         {
-            remote = cmd.args[1];
-        }
-        else
-        {
+            const string& local = cmd.args[i];
             size_t pos = local.find_last_of("/\\");  
-            remote = (pos == string::npos) ? local : local.substr(pos + 1);
+            string remote = (pos == string::npos) ? local : local.substr(pos + 1);
+            targets.push_back(local + " -> " + remote);
+            replies.push_back(uploadFile(local, remote));
         }
-        return uploadFile(local, remote);
+        return summarizeBatch(cmd.name, targets, replies);
     }
     return FTPReply(500, "Unknown command: " + cmd.name);
 }
@@ -120,9 +169,16 @@ FTPReply FTPClient::transact(const string& verb, const string& arg)
     {
         return FTPReply(503, "Not connected. Use OPEN first.");
     }
-    if (sendStringRequest(buildRequest(verb, arg)) < 0)    
+    const string request = buildRequest(verb, arg);
+    size_t sent = 0;
+    while (sent < request.size())
     {
-        return handleDisconnect("send failed");
+        int n = sendStringRequest(request.substr(sent));
+        if (n <= 0)
+        {
+            return handleDisconnect("send failed");
+        }
+        sent += (size_t)n;
     }
     return readReply();
 }
@@ -179,6 +235,7 @@ FTPReply FTPClient::readReply()
 
 FTPReply FTPClient::openConnection(const string& hostname, unsigned short port)
 {
+    
     if (isConnected())
     {
         return FTPReply(503, "Already connected. Use QUIT first.");
@@ -193,14 +250,28 @@ FTPReply FTPClient::openConnection(const string& hostname, unsigned short port)
     }
     host = hostname;
 
-    FTPReply reply = readReply();            
+    FTPReply reply = readReply();
+    if (reply.code == 120)
+    {
+        reply = readReply();
+    }
     if (reply.code != 220)
     {
         closeAll();
         return reply;
     }
     state = CONNECTED;
-    return reply;
+    // Nối login vào sau open luôn cho tiện
+    string username;
+    string password;
+    cout << "Please enter Username:" << endl;
+    getline(cin,username);
+    cout << "Please enter Password:" << endl;
+    getline(cin,password);
+    FTPReply loginReply = login(username,password);
+    loginReply.data = "Server greeting: " + reply.message +
+                      (loginReply.data.empty() ? "" : "\n" + loginReply.data);
+    return loginReply;
 }
 
 FTPReply FTPClient::login(const string& user, const string& pass)
@@ -219,7 +290,6 @@ FTPReply FTPClient::login(const string& user, const string& pass)
     }
     return reply;
 }
-
 
 FTPReply FTPClient::changeDirectory(const string& pathname)
 {
@@ -362,13 +432,11 @@ FTPReply FTPClient::uploadFile(const string& localPath, const string& remoteName
     return done;
 }
 
-
 FTPReply FTPClient::deleteFile(const string& filename)
 {
     if (state != LOGGED_IN) return notLoggedInReply();
     return transact("DELE", filename);
 }
-
 
 FTPReply FTPClient::quitSession()
 {

@@ -76,9 +76,9 @@ unsigned short CmdLineInterface::parseCmd(const string& cmd, string cmd_argv[], 
     if(!cmd.empty())
     {
         istringstream iss(cmd);
-        while(iss.good() && cmd_argc < CMD_MAX_ARG_NUM)
+        while(cmd_argc < CMD_MAX_ARG_NUM && iss >> cmd_argv[cmd_argc])
         {
-            iss >> cmd_argv[cmd_argc++];
+            cmd_argc++;
         }
     }
 
