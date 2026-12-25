@@ -25,10 +25,9 @@ void FTPCLI::initCmd()
 {
     // Cac lenh FTP deu duoc chuyen cho FTPClient xu ly
     addCmdBothCases("OPEN",  CLI_CAST(&FTPCLI::doCommand));   // UC09
-    addCmdBothCases("USER", CLI_CAST(&FTPCLI::doCommand));    // UC05
-    addCmdBothCases("PASS", CLI_CAST(&FTPCLI::doCommand));    // UC05
-    addCmdBothCases("CWD",   CLI_CAST(&FTPCLI::doCommand));   // UC06
-    addCmdBothCases("MKD",   CLI_CAST(&FTPCLI::doCommand));   // UC07
+    addCmdBothCases("LOGIN", CLI_CAST(&FTPCLI::doLogin));   // UC05
+    addCmdBothCases("CWD",   CLI_CAST(&FTPCLI::doCWD));   // UC06
+    addCmdBothCases("MKD",   CLI_CAST(&FTPCLI::doMKD));   // UC07
     addCmdBothCases("PASV",  CLI_CAST(&FTPCLI::doCommand));   // UC01
     addCmdBothCases("LIST",  CLI_CAST(&FTPCLI::doCommand));   // UC02
     addCmdBothCases("STOR",  CLI_CAST(&FTPCLI::doCommand));   // UC03
@@ -45,6 +44,36 @@ void FTPCLI::doCommand(string cmd_argv[], int cmd_argc)
     displayReply(client.executeCommand(cmd_argv, cmd_argc));
 }
 
+void FTPCLI::doLogin(string cmd_argv[], int cmd_argc)
+{
+    if (cmd_argc != 3)
+    {
+        displayError(FTPReply(501, "Syntax error. Usage: login username password"));
+        return;
+    }
+    FTPReply reply = client.login(cmd_argv[1], cmd_argv[2]);
+    displayReply(reply);
+}
+
+void FTPCLI::doCWD(string cmd_argv[], int cmd_argc){
+    if (cmd_argc != 2)
+    {
+        displayError(FTPReply(501, "Syntax error. Usage: CWD pathname"));
+        return;
+    }
+    FTPReply reply = client.changeDirectory(cmd_argv[1]);
+    displayReply(reply);
+}
+
+void FTPCLI::doMKD(string cmd_argv[], int cmd_argc){
+    if (cmd_argc != 2)
+    {
+        displayError(FTPReply(501, "Syntax error. Usage: MKD pathname"));
+        return;
+    }
+    FTPReply reply = client.makeDirectory(cmd_argv[1]);
+    displayReply(reply);
+}
 /*
    QUIT: gui QUIT, in thong bao, dong socket, roi ket thuc ung dung (UC08).
    Neu sai cu phap (501) thi giu nguyen hien trang chuong trinh.
@@ -63,17 +92,16 @@ void FTPCLI::doQuit(string cmd_argv[], int cmd_argc)
 void FTPCLI::doHelp(string cmd_argv[], int cmd_argc)
 {
     cout << "Please use the following commands (upper or lower case):" << endl;
-    cout << "- OPEN  hostname [port]       Open connection to FTP server (default port 21)" << endl;
-    cout << "- USER  username              Send username to FTP server" << endl;
-    cout << "- PASS  password              Send password to FTP server" << endl;
-    cout << "- CWD   pathname              Change working directory on the server" << endl;
-    cout << "- MKD   pathname              Create a new directory on the server" << endl;
-    cout << "- PASV                        Enter Passive Mode (open data connection)" << endl;
-    cout << "- LIST                        List the current directory" << endl;
-    cout << "- STOR  localfile [remote]    Upload a file to the server" << endl;
-    cout << "- DELE  filename              Delete a file on the server" << endl;
-    cout << "- HELP                        View command usage" << endl;
-    cout << "- QUIT                        Close connection and quit program" << endl;
+    cout << "- open  hostname [port]       Open connection to FTP server (default port 21)" << endl;
+    cout << "- login username password     Log in to the server" << endl;
+    cout << "- cwd   pathname              Change working directory on the server" << endl;
+    cout << "- mkd   pathname              Create a new directory on the server" << endl;
+    cout << "- pasv                        Enter Passive Mode (open data connection)" << endl;
+    cout << "- list                        List the current directory" << endl;
+    cout << "- stor  localfile [remote]    Upload a file to the server" << endl;
+    cout << "- dele  filename              Delete a file on the server" << endl;
+    cout << "- help                        View command usage" << endl;
+    cout << "- quit                        Close connection and quit program" << endl;
 }
 
 void FTPCLI::displayReply(const FTPReply& reply)
