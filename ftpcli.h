@@ -18,7 +18,10 @@ public:
 private:
     void addCmdBothCases(const string& name, CLI_CMD_FUNC f);   // dang ky ca chu HOA va chu thuong
 
-    void doCommand(string cmd_argv[], int cmd_argc);   // OPEN, LOGIN, CWD, MKD, PASV, LIST, STOR, DELE
+    void doCommand(string cmd_argv[], int cmd_argc);   
+    void doLogin(string cmd_argv[], int cmd_argc);      //LOGIN
+    void doCWD(string cmd_argv[], int cmd_argc);       //CWD
+    void doMKD(string cmd_argv[], int cmd_argc);       //MKD
     void doQuit(string cmd_argv[], int cmd_argc);      // QUIT
     void doHelp(string cmd_argv[], int cmd_argc);
 
